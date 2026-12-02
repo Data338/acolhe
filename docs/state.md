@@ -19,12 +19,15 @@ Nada.
   `Cifrador`/`Relogio` injetadas (ADR 0005). Integrado em `cadastros.service.ts` e
   `acompanhamento.service.ts`; `common/cripto.ts` removido.
 
+- **GitHub público**: https://github.com/Data338/acolhe (requisito da AV).
+- **Seed de demonstração** (`pnpm seed:demo`, spec 0007): 3 profissionais verificados,
+  1 pendente, clínica + CAPS com CNES, ofertas, agenda com 195 slots, 3 sessões realizadas,
+  3 avaliações aprovadas (média 4,67) e 1 pendente. Idempotente; roteiro em
+  `docs/APRESENTACAO.md`.
+
 ## Próximos passos
 
-1. **Git/GitHub**: repo local com 1 commit (`5cef2cc`) e a camada OO por commitar.
-   A AV exige código em GitHub/Gitlab **público** — criar remoto e publicar.
-3. **Seed de demonstração** (`docs/specs/0007-seed-e-apresentacao.md`) para apresentar
-   o fluxo sem cadastrar tudo na mão.
+1. Nada obrigatório para a AV. Restante é evolução de produto (deploy, front novo, seed CNES real).
 
 ## Pendências
 

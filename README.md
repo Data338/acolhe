@@ -21,6 +21,7 @@ Pré-requisitos: Node 22+, pnpm 11, Docker com compose (SELinux já tratado no m
 ```bash
 pnpm install
 docker compose up -d --wait   # Postgres 16 com as 30 tabelas do db/acolhe.sql
+pnpm seed:demo                # dados de demonstração (senha Demo12345, só local)
 pnpm dev                      # API em :3001 e web em :3000 (web descontinuado)
 ```
 

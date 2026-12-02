@@ -12,6 +12,7 @@
     "lint": "pnpm -r --if-present lint",
     "build": "pnpm -r --if-present build",
     "db:generate": "pnpm --filter @acolhe/api db:generate",
-    "test": "pnpm -r --if-present test"
+    "test": "pnpm -r --if-present test",
+    "seed:demo": "node scripts/seed-demo.mjs"
   }
 }

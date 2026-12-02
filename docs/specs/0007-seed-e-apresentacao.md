@@ -1,6 +1,6 @@
 # Spec 0007 — Seed de demonstração e roteiro de apresentação
 
-**Status:** a fazer · **Fase:** F7 · **Peso na AV:** apresentação (10%)
+**Status:** implementado em 2026-12-02 · **Fase:** F7 · **Peso na AV:** apresentação (10%)
 
 ## Objetivo
 
