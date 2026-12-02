@@ -1,0 +1,48 @@
+ACOLHE — BANCO DE DADOS (PostgreSQL 16+)
+=========================================
+
+Conteúdo deste pacote
+---------------------
+1. acolhe.sql          Script único: DDL, triggers, índices, roles/RLS e views.
+2. ENTREGA-BANCO.pdf   Documento da entrega (introdução + os 5 itens + IA).
+3. entrega/01_ddl.sql      Scripts separados, para referência.
+   entrega/02_trigger.sql
+   entrega/03_indice.sql
+   entrega/04_roles.sql
+   entrega/05_view.sql
+
+Como executar
+-------------
+Pré-requisito: PostgreSQL 16 ou superior (as extensões pgcrypto, btree_gist e
+pg_trgm são criadas pelo próprio script).
+
+  createdb acolhe
+  psql -U postgres -d acolhe -f acolhe.sql
+
+Ou, se preferir os arquivos separados, na ordem:
+
+  psql -U postgres -d acolhe -f entrega/01_ddl.sql
+  psql -U postgres -d acolhe -f entrega/02_trigger.sql
+  psql -U postgres -d acolhe -f entrega/03_indice.sql
+  psql -U postgres -d acolhe -f entrega/04_roles.sql
+  psql -U postgres -d acolhe -f entrega/05_view.sql
+
+O que o script cria
+-------------------
+- 30 tabelas
+- 5 views
+- 16 enums
+- 28 triggers (incluindo overbooking, elegibilidade, menor, marcos, avaliação,
+  resumo, auditoria e transições de status)
+- 4 roles (acolhe_owner, acolhe_app, acolhe_readonly, acolhe_admin)
+- Row-Level Security nas tabelas sensíveis
+- Índices de busca, incluindo o índice composto de oferta e o GiST do EXCLUDE
+
+Atenção
+-------
+- A role acolhe_app é criada com a senha 'troque_em_producao'. Altere antes de
+  qualquer uso real.
+- A aplicação deve conectar como acolhe_app, nunca como owner ou superuser.
+- A identidade por transação é definida com:
+    SET LOCAL app.usuario_id = '<uuid-do-usuario>';
+- O painel administrativo deve usar uma conexão com a role acolhe_admin.

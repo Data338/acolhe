@@ -1,0 +1,1981 @@
+{
+  "meta": {
+    "documento": "Plano consolidado do sistema Acolhe",
+    "versao": "2.3",
+    "data": "2026-11-27",
+    "autor": "Kedr (agente) + Andrei",
+    "finalidade": "Estado final após três rodadas de arbitragem; base para PRD, DDL e software.",
+    "arbitragem": {
+      "rodada_1": "REPROVADO (17 correções, 11 omissões)",
+      "rodada_2": "REPROVADO (13 correções, 2 omissões)",
+      "rodada_3": "REPROVADO (7 correções)",
+      "status": "aplicado e testado",
+      "rodada_4": "REPROVADO (3 correções)"
+    }
+  },
+  "contexto": {
+    "produto": "Acolhe — conexão e acompanhamento em saúde mental",
+    "pais": "Brasil",
+    "atores": [
+      "paciente",
+      "responsável legal",
+      "profissional",
+      "clínica",
+      "administrador"
+    ],
+    "camadas": [
+      "diretório (privado + SUS read-only)",
+      "transação (agendamento/convênio/avaliação)",
+      "acompanhamento (IA documental)"
+    ],
+    "nao_objetivos": [
+      "substituir psicólogo",
+      "diagnosticar",
+      "guardar prontuário",
+      "agendar SUS",
+      "cobrar do paciente",
+      "ranking"
+    ]
+  },
+  "decisoes": [
+    {
+      "id": "D01",
+      "decisao": "NestJS + Drizzle + PostgreSQL 16+ + Next.js + Tailwind + shadcn/ui",
+      "motivo": "SQL-first; um runtime; UI acessível"
+    },
+    {
+      "id": "D02",
+      "decisao": "Monorepo pnpm: apps/api, apps/web, packages/shared",
+      "motivo": "tipos e Zod compartilhados"
+    },
+    {
+      "id": "D03",
+      "decisao": "IA atrás de AiGateway com stub e provider OpenAI-compatible",
+      "motivo": "demo sem LLM; Hermes não é dependência"
+    },
+    {
+      "id": "D04",
+      "decisao": "Freemium B2B; paciente não paga; sem comissão por sessão",
+      "motivo": "CEPP art.2 p"
+    },
+    {
+      "id": "D05",
+      "decisao": "Rating anônimo por estrelas, em marcos, sem texto/ranking",
+      "motivo": "risco ético"
+    },
+    {
+      "id": "D06",
+      "decisao": "Prontuário fora do marketplace",
+      "motivo": "retenção 5/20 anos x LGPD"
+    },
+    {
+      "id": "D07",
+      "decisao": "SUS como diretório read-only",
+      "motivo": "sem integração SISREG"
+    },
+    {
+      "id": "D08",
+      "decisao": "DDL é fonte de verdade em db/entrega/01..05.sql",
+      "motivo": "nota é sobre SQL"
+    },
+    {
+      "id": "D09",
+      "decisao": "Oferta versionada por preço copiado; preço fora da FK",
+      "motivo": "reprecificação sem quebrar reservas"
+    },
+    {
+      "id": "D10",
+      "decisao": "RLS por titular + grants por coluna + funções admin",
+      "motivo": "isolamento real"
+    },
+    {
+      "id": "D11",
+      "decisao": "Refresh persistido em tabela sessao com rotação",
+      "motivo": "detecção de reuso"
+    },
+    {
+      "id": "D12",
+      "decisao": "Relato/resumo cifrados por coluna",
+      "motivo": "dado sensível"
+    },
+    {
+      "id": "D13",
+      "decisao": "Transições de status por ator",
+      "motivo": "impedir fabricação de sessões"
+    },
+    {
+      "id": "D14",
+      "decisao": "Admin em conexão/role separada",
+      "motivo": "segregação de função"
+    },
+    {
+      "id": "D15",
+      "decisao": "Deploy em compose separado na soyuz",
+      "motivo": "6 GB livres; produção intocada"
+    }
+  ],
+  "dominio": {
+    "resumo": "Mercado regulado por conselhos, ANS e LGPD; o produto resolve assimetria de informação, preço e acesso.",
+    "achados": [
+      "Psicólogo sem CRP não anuncia psicoterapia.",
+      "Psiquiatra exige CRM+RQE.",
+      "Psicanalista/counselor não regulamentados.",
+      "CFP 09/2024 revogou 11/2018 e 011/2012; fim do e-Psi.",
+      "CFM 2.314/2022 + Lei 14.510/2022.",
+      "CAPS aceita demanda espontânea.",
+      "DUT 137 tem dois critérios; TEA suspenso só em GO/AC/AL.",
+      "Prontuário 5/20 anos; marketplace não guarda.",
+      "Rating é zona cinzenta.",
+      "Comissão por encaminhamento é vedada."
+    ],
+    "lacunas": [
+      "Regulação de IA em saúde (ANVISA/SaMD, PL 2338/2023).",
+      "LGBTQIA+/nome social, luto, indígena, rural, idoso, prisional.",
+      "Sem tabela nacional de honorários."
+    ]
+  },
+  "pesquisa": {
+    "notebook": "7dd8defc-0c1d-4007-a9af-8c27e0d5749d",
+    "notebook_prova": "9c8c4212-27e0-4a0b-bf5a-85ce7444d476",
+    "dossie": "DOSSIE-SAUDE-MENTAL-BR.md",
+    "queries": [
+      "ANS/Anexo II: DUT 105=12, 106=40, 108=18, 137=2 por CID (dois critérios); edição 2021, revalidar RN 541/2022.",
+      "SUS/RAPS: UBS, CAPS (demanda espontânea), regulação; app só lista/orienta; CNES 70=CAPS.",
+      "LGPD: dado sensível, base legal, menor, retenção 5/20, exclusão.",
+      "Publicidade: CEPP art.20; CFM 2.336 admite republicação sob condições; produto conservador.",
+      "Teleatendimento: CFP 09/2024; CFM 2.314/2022; gravação não obrigatória.",
+      "IA em saúde: NÃO HÁ FONTE no acervo; só LGPD art.20.",
+      "Mercado: Zenklub 20%/sessão; Doctoralia SaaS + reviews; Vittude assinatura.",
+      "Lacunas: LGBTQIA+, luto, indígena, rural, idoso, prisional, IA.",
+      "CFP 09/2024: plataforma não precisa de cadastro; PJ+RT é recomendação.",
+      "LGPD: minimização, privacy by design, RIPD, incidentes.",
+      "Sigilo: CEPP 9-11; Lei 13.819 art.6; LGPD art.11 II e/f."
+    ],
+    "alertas": [
+      "Notebook pode corromper regex ao citar tabelas; validar na norma.",
+      "Não copiar SQL do notebook."
+    ],
+    "fontes": {
+      "S1": {
+        "norma": "Lei 10.216/2001",
+        "url": "https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm"
+      },
+      "S2": {
+        "norma": "Lei 13.819/2019",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2019/lei/l13819.htm"
+      },
+      "S3": {
+        "norma": "Lei 14.510/2022",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2019-2022/2022/lei/l14510.htm"
+      },
+      "S4": {
+        "norma": "LGPD 13.709/2018",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm"
+      },
+      "S5": {
+        "norma": "Lei 9.656/1998",
+        "url": "https://www.planalto.gov.br/ccivil_03/leis/l9656.htm"
+      },
+      "S6": {
+        "norma": "Lei 4.119/1962",
+        "url": "https://www.planalto.gov.br/ccivil_03/leis/l4119.htm"
+      },
+      "S7": {
+        "norma": "Lei 3.268/1957",
+        "url": "https://www.planalto.gov.br/ccivil_03/leis/l3268.htm"
+      },
+      "S8": {
+        "norma": "Lei 8.662/1993",
+        "url": "https://www.planalto.gov.br/ccivil_03/leis/l8662.htm"
+      },
+      "S9": {
+        "norma": "Lei 13.787/2018",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13787.htm"
+      },
+      "S10": {
+        "norma": "Decreto 7.508/2011",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2011/decreto/d7508.htm"
+      },
+      "S11": {
+        "norma": "Portaria 3.088/2011",
+        "url": "https://bvsms.saude.gov.br/bvs/saudelegis/gm/2011/prt3088_23_12_2011_rep.html"
+      },
+      "S12": {
+        "norma": "Portaria 336/2002",
+        "url": "https://bvsms.saude.gov.br/bvs/saudelegis/gm/2002/prt0336_19_02_2002.html"
+      },
+      "S13": {
+        "norma": "RN 465/2021 ANS",
+        "url": "https://bvsms.saude.gov.br/bvs/saudelegis/ans/2021/res0465_02_03_2021.html"
+      },
+      "S14": {
+        "norma": "Res. CFP 09/2024",
+        "url": "https://site.crpsc.org.br/perguntas-frequentes/atendimento-online/"
+      },
+      "S15": {
+        "norma": "Res. CFP 13/2022",
+        "url": "https://site.cfp.org.br/resolucao-sobre-psicoterapia-e-publicada-no-diario-oficial-da-uniao/"
+      },
+      "S16": {
+        "norma": "Res. CFP 001/2009",
+        "url": "https://site.cfp.org.br/wp-content/uploads/2009/04/resolucao2009_01.pdf"
+      },
+      "S17": {
+        "norma": "CEPP Res. CFP 010/2005",
+        "url": "https://spsicologos.com/codigo-de-etica-profissional-do-psicologo/"
+      },
+      "S18": {
+        "norma": "Res. CFM 2.314/2022",
+        "url": "https://crmma.org.br/noticias/resolucao-cfm-no-2-314-2022-telemedicina-servicos-mediados-por-tecnologias-de-comunicacao/"
+      },
+      "S19": {
+        "norma": "Res. CFM 2.336/2023",
+        "url": "https://publicidademedica.cfm.org.br/resolucao/os-medicos-nas-redes-sociais"
+      },
+      "S20": {
+        "norma": "API CNES",
+        "url": "https://apidadosabertos.saude.gov.br/cnes/estabelecimentos"
+      },
+      "S21": {
+        "norma": "IBGE",
+        "url": "https://servicodados.ibge.gov.br/api/v1/localidades/municipios"
+      },
+      "S22": {
+        "norma": "ViaCEP",
+        "url": "https://viacep.com.br/ws/01310100/json/"
+      },
+      "S23": {
+        "norma": "ANS cobertura",
+        "url": "https://www.gov.br/ans/pt-br/assuntos/consumidor/o-que-seu-plano-deve-cobrir"
+      },
+      "S24": {
+        "norma": "OMS/OPAS",
+        "url": "https://www.paho.org/pt/noticias/17-6-2022-oms-destaca-necessidade-urgente-transformar-saude-mental-e-atencao"
+      },
+      "S25": {
+        "norma": "Ipsos 2026",
+        "url": "https://www.ipsos.com/pt-br/8-em-cada-10-brasileiros-veem-custo-como-barreira-ao-acesso-bons-servicos-de-saude-no-pais"
+      },
+      "S26": {
+        "norma": "CNN 2025",
+        "url": "https://www.cnnbrasil.com.br/saude/quase-20-dos-brasileiros-ja-desistiram-de-terapia-por-falta-de-dinheiro/"
+      },
+      "S27": {
+        "norma": "Serasa",
+        "url": "https://gazetadasemana.com.br/noticia/190756/gastos-com-saude-mental-integram-financas-de-pelo-menos-35-das-familias-brasileiras-revela-pesquisa-da-serasa"
+      },
+      "S28": {
+        "norma": "Psicotime 2026",
+        "url": "https://www.psicotime.com/blog/quanto-cobrar-pela-sessao-de-terapia-em-2026"
+      },
+      "S29": {
+        "norma": "Vagas Médicos",
+        "url": "https://vagasparamedicos.com.br/guias/quanto-ganha-um-psiquiatra/"
+      },
+      "S30": {
+        "norma": "Zenklub/Vittude",
+        "url": "https://linksingular.com/psychology/pt/blog/zenklub-vittude-ou-consultorio-proprio"
+      },
+      "S31": {
+        "norma": "Doctoralia",
+        "url": "https://www.doctoralia.com.br/"
+      },
+      "S32": {
+        "norma": "CFP Cadastro Nacional",
+        "url": "https://cadastro.cfp.org.br/"
+      },
+      "S33": {
+        "norma": "CFM consulta",
+        "url": "https://portal.cfm.org.br/"
+      },
+      "S34": {
+        "norma": "Portaria SAS 481/2010",
+        "url": "https://bvsms.saude.gov.br/bvs/saudelegis/sas/2010/prt0481_20_09_2010_comp.html"
+      },
+      "S35": {
+        "norma": "CNES/DATASUS",
+        "url": "https://cnes.datasus.gov.br/"
+      },
+      "S36": {
+        "norma": "Marco Civil 12.965/2014",
+        "url": "https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2014/lei/l12965.htm"
+      },
+      "S37": {
+        "norma": "Res. CFM 1.821/2007",
+        "url": "https://sistemas.cfm.org.br/normas/arquivos/resolucoes/BR/2007/1821_2007.pdf"
+      }
+    }
+  },
+  "requisitos_funcionais": [
+    {
+      "id": "RF001",
+      "nome": "Cadastro de paciente",
+      "prioridade": "Essencial",
+      "ator": "Visitante/Paciente",
+      "objetivo": "Criar conta com mínimo necessário e responsável legal quando menor.",
+      "regras": [
+        {
+          "regra": "CPF e e-mail únicos; senha argon2id.",
+          "fonte": "S4"
+        },
+        {
+          "regra": "Menor exige consentimento de responsável.",
+          "fonte": "S4 art.14; S17 art.8"
+        },
+        {
+          "regra": "Vínculo em responsavel_legal com PK composta e constraint trigger diferível.",
+          "fonte": "S4 art.14"
+        },
+        {
+          "regra": "Consentimento validado por titular, aceitante e finalidade; aceite só pelo próprio aceitante.",
+          "fonte": "S4 art.8,14"
+        },
+        {
+          "regra": "Revogação suspende acompanhamento sem impedir a revogação.",
+          "fonte": "S4 art.8,18"
+        }
+      ],
+      "impacto_banco": [
+        "usuario",
+        "paciente",
+        "responsavel_legal",
+        "consentimento_lgpd"
+      ]
+    },
+    {
+      "id": "RF002",
+      "nome": "Cadastro e verificação de profissional",
+      "prioridade": "Essencial",
+      "ator": "Profissional/Admin",
+      "objetivo": "Cadastrar profissional e verificar registro por conselho.",
+      "regras": [
+        {
+          "regra": "Psicólogo CRP; psiquiatra CRM+RQE de Psiquiatria; demais conselhos compatíveis.",
+          "fonte": "S6; S7; S8"
+        },
+        {
+          "regra": "Não regulamentado permitido com aprovação cadastral e aviso.",
+          "fonte": "S6; S17"
+        },
+        {
+          "regra": "pode_anunciar_psicoterapia é derivado, não digitado.",
+          "fonte": "S6; S17 art.20"
+        },
+        {
+          "regra": "CHECK com IS NOT NULL para número/UF; RQE com especialidade.",
+          "fonte": "S32; S33"
+        },
+        {
+          "regra": "Alterar credencial invalida verificação e evidência.",
+          "fonte": "S6; S7"
+        },
+        {
+          "regra": "aprovado_em é ato administrativo.",
+          "fonte": "S4; S17"
+        }
+      ],
+      "impacto_banco": [
+        "profissional",
+        "registro_profissional",
+        "documento_profissional"
+      ]
+    },
+    {
+      "id": "RF003",
+      "nome": "Cadastro de estabelecimento",
+      "prioridade": "Essencial",
+      "ator": "Clínica/Admin",
+      "objetivo": "Cadastrar clínica privada, filantrópica ou serviço público.",
+      "regras": [
+        {
+          "regra": "CNPJ 14 dígitos; CNES 7 quando atende SUS.",
+          "fonte": "S20; S34"
+        },
+        {
+          "regra": "Natureza PUBLICA/PRIVADA/FILANTROPICA; SUS exige CNES.",
+          "fonte": "S5; S11"
+        },
+        {
+          "regra": "Endereço normalizado por CEP e município IBGE.",
+          "fonte": "S21; S22"
+        },
+        {
+          "regra": "Proveniência e data do CNES obrigatórias.",
+          "fonte": "S20"
+        }
+      ],
+      "impacto_banco": [
+        "estabelecimento",
+        "endereco",
+        "municipio"
+      ]
+    },
+    {
+      "id": "RF004",
+      "nome": "Autenticação e autorização",
+      "prioridade": "Essencial",
+      "ator": "Todos",
+      "objetivo": "Login, sessão e acesso por papel com RLS.",
+      "regras": [
+        {
+          "regra": "Senha argon2id; refresh com hash, rotação e detecção de reuso.",
+          "fonte": "S4"
+        },
+        {
+          "regra": "Logs de acesso por 6 meses.",
+          "fonte": "S36 art.15"
+        },
+        {
+          "regra": "RLS por titular; identidade por transação.",
+          "fonte": "S4 art.46"
+        },
+        {
+          "regra": "Admin não lê acompanhamento por padrão.",
+          "fonte": "S4; S17"
+        }
+      ],
+      "impacto_banco": [
+        "usuario",
+        "sessao",
+        "audit_log"
+      ]
+    },
+    {
+      "id": "RF005",
+      "nome": "Busca e filtro",
+      "prioridade": "Essencial",
+      "ator": "Paciente",
+      "objetivo": "Buscar profissional/serviço por especialidade, modalidade, local, preço e convênio.",
+      "regras": [
+        {
+          "regra": "Só perfis elegíveis (registro ativo compatível ou não regulamentado aprovado).",
+          "fonte": "S6; S17"
+        },
+        {
+          "regra": "Sem ranking pago; ordenação neutra.",
+          "fonte": "S17 art.20 f; S19"
+        },
+        {
+          "regra": "SUS como diretório, sem agendamento.",
+          "fonte": "S11; S20"
+        },
+        {
+          "regra": "Preço informativo, sem promoção.",
+          "fonte": "S17 art.20 d"
+        }
+      ],
+      "impacto_banco": [
+        "vw_profissional_publico",
+        "idx_profissional_ativo_tipo",
+        "oferta"
+      ]
+    },
+    {
+      "id": "RF006",
+      "nome": "Perfil público",
+      "prioridade": "Essencial",
+      "ator": "Paciente",
+      "objetivo": "Exibir perfil sanitizado de profissional e clínica.",
+      "regras": [
+        {
+          "regra": "Sem CPF, e-mail, telefone ou endereço residencial.",
+          "fonte": "S4 art.6 III"
+        },
+        {
+          "regra": "Sem promessa de resultado, superlativo ou depoimento.",
+          "fonte": "S17 art.20; S19"
+        },
+        {
+          "regra": "Média só com 3 avaliações aprovadas.",
+          "fonte": "S17; S19"
+        },
+        {
+          "regra": "Preço e modalidades vêm da oferta ativa.",
+          "fonte": "decisão de projeto"
+        }
+      ],
+      "impacto_banco": [
+        "vw_profissional_publico",
+        "vw_oferta_publica",
+        "vw_avaliacao_agregada"
+      ]
+    },
+    {
+      "id": "RF007",
+      "nome": "Agendamento",
+      "prioridade": "Essencial",
+      "ator": "Paciente",
+      "objetivo": "Reservar horário com oferta, preço congelado e sem overbooking.",
+      "regras": [
+        {
+          "regra": "Referencia oferta ativa (profissional, local, modalidade, financiamento).",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Preço copiado no servidor e imutável; reprecificação não altera reservas antigas.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "EXCLUDE gist garante não sobreposição concorrente; trigger é demonstração.",
+          "fonte": "DOSSIE"
+        },
+        {
+          "regra": "Teleconsulta exige consentimento do titular, finalidade e contrato.",
+          "fonte": "S14 art.7; S18; S4 art.11"
+        },
+        {
+          "regra": "Menor exige responsável vinculado.",
+          "fonte": "S4 art.14; S17 art.8"
+        },
+        {
+          "regra": "Transições por ator; realização só pelo profissional e após o início.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Profissional inativo não cria reserva, mas cancelamento é permitido.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Cancelar, faltar ou realizar encerra o atendimento sem exigir consentimento vigente; a revogação bloqueia nova prestação, não o encerramento.",
+          "fonte": "S4; S17"
+        }
+      ],
+      "impacto_banco": [
+        "agendamento",
+        "oferta",
+        "ex_agendamento_sem_overbooking",
+        "trg_06_valida_transicao_status"
+      ]
+    },
+    {
+      "id": "RF008",
+      "nome": "Gestão de agenda",
+      "prioridade": "Importante",
+      "ator": "Profissional/Clínica",
+      "objetivo": "Disponibilidade, bloqueios, confirmação, cancelamento e no-show.",
+      "regras": [
+        {
+          "regra": "Grade com fuso IANA, vigência e duração.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Bloqueios datados.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Antecedência mínima configurável (24h).",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Transições válidas por ator e estado.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Cancelamento/encerramento não é bloqueado por revogação de consentimento ou suspensão do profissional.",
+          "fonte": "S4; S17"
+        }
+      ],
+      "impacto_banco": [
+        "horario_disponibilidade",
+        "horario_excecao",
+        "agendamento"
+      ]
+    },
+    {
+      "id": "RF009",
+      "nome": "Vínculo terapêutico e marcos",
+      "prioridade": "Importante",
+      "ator": "Sistema/Profissional",
+      "objetivo": "Representar o tratamento e os marcos que habilitam avaliação.",
+      "regras": [
+        {
+          "regra": "Um vínculo ativo por paciente+profissional.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Sessão associada ao vínculo; marcos contam só o vínculo.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Marcos derivados de agendamentos REALIZADOS.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Alta/encerramento só pelo profissional.",
+          "fonte": "S17"
+        }
+      ],
+      "impacto_banco": [
+        "vinculo_terapeutico",
+        "marco_terapeutico",
+        "agendamento.vinculo_id"
+      ]
+    },
+    {
+      "id": "RF010",
+      "nome": "Avaliação verificada",
+      "prioridade": "Importante",
+      "ator": "Paciente",
+      "objetivo": "Avaliação anônima por estrelas em marcos do tratamento.",
+      "regras": [
+        {
+          "regra": "Só paciente do vínculo, em TERCEIRA_SESSAO ou ALTA.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Terceira sessão exige 3 realizadas; alta exige vínculo encerrado.",
+          "fonte": "decisão de projeto"
+        },
+        {
+          "regra": "Status PENDENTE forçado; anonimato obrigatório.",
+          "fonte": "S17; S19"
+        },
+        {
+          "regra": "Sem texto público, sem ranking.",
+          "fonte": "S17 art.20; S19"
+        }
+      ],
+      "impacto_banco": [
+        "avaliacao",
+        "trg_12_valida_avaliacao",
+        "vw_avaliacao_agregada"
+      ]
+    },
+    {
+      "id": "RF011",
+      "nome": "Convênios e rede credenciada",
+      "prioridade": "Importante",
+      "ator": "Clínica/Profissional",
+      "objetivo": "Modelar operadora, plano e contrato vigente.",
+      "regras": [
+        {
+          "regra": "Aceite só com contrato vigente.",
+          "fonte": "S5; S13"
+        },
+        {
+          "regra": "Coparticipação e reembolso distintos.",
+          "fonte": "S5; S13"
+        },
+        {
+          "regra": "Piso ANS é mínimo, nunca teto.",
+          "fonte": "S13"
+        },
+        {
+          "regra": "Nunca prometer cobertura.",
+          "fonte": "S13; S23"
+        },
+        {
+          "regra": "SUS não aceita plano.",
+          "fonte": "S11; S5"
+        }
+      ],
+      "impacto_banco": [
+        "operadora",
+        "plano",
+        "rede_credenciada"
+      ]
+    },
+    {
+      "id": "RF012",
+      "nome": "Acompanhamento por IA",
+      "prioridade": "Importante",
+      "ator": "Paciente",
+      "objetivo": "Registrar relatos e gerar resumo em rascunho, sujeito a aprovação.",
+      "regras": [
+        {
+          "regra": "Sem diagnóstico, triagem ou aconselhamento.",
+          "fonte": "DOSSIE; lacuna IA"
+        },
+        {
+          "regra": "Saída validada por schema e conteúdo; LLM não escreve no banco.",
+          "fonte": "S4 art.20"
+        },
+        {
+          "regra": "Resumo nasce RASCUNHO; conteúdo imutável; edição gera nova versão.",
+          "fonte": "S4 art.20"
+        },
+        {
+          "regra": "Relato e resumo cifrados; chaves fora do banco.",
+          "fonte": "S4 art.46"
+        },
+        {
+          "regra": "Envio real ao provedor só após base legal e transferência definidas.",
+          "fonte": "S4 art.11,33"
+        }
+      ],
+      "impacto_banco": [
+        "interacao_ia",
+        "resumo_gerado",
+        "trg_06_resumo_titularidade"
+      ]
+    },
+    {
+      "id": "RF013",
+      "nome": "Compartilhamento e auditoria",
+      "prioridade": "Importante",
+      "ator": "Paciente/Profissional",
+      "objetivo": "Conceder/revogar acesso ao resumo com escopo, prazo e trilha.",
+      "regras": [
+        {
+          "regra": "Consentimento explícito, específico e revogável.",
+          "fonte": "S4 art.8,11"
+        },
+        {
+          "regra": "Destinatário derivado da sessão, não do cliente.",
+          "fonte": "S4 art.46"
+        },
+        {
+          "regra": "Leitura exige titularidade, versão APROVADA, prazo e não revogado.",
+          "fonte": "S4 art.8,11"
+        },
+        {
+          "regra": "Leitura auditada por função SECURITY DEFINER fail-closed.",
+          "fonte": "S4 art.46; S36"
+        },
+        {
+          "regra": "EXECUTE revogado de PUBLIC; admin/readonly não leem.",
+          "fonte": "S4 art.6 III"
+        }
+      ],
+      "impacto_banco": [
+        "consentimento_acesso",
+        "audit_log",
+        "fn_ler_resumo_autorizado(uuid)"
+      ]
+    },
+    {
+      "id": "RF014",
+      "nome": "Administração e moderação",
+      "prioridade": "Essencial",
+      "ator": "Admin",
+      "objetivo": "Aprovar profissionais, moderar avaliações e gerir catálogo.",
+      "regras": [
+        {
+          "regra": "Segregação de função; admin não edita conteúdo clínico.",
+          "fonte": "S4; S17"
+        },
+        {
+          "regra": "Toda decisão exige justificativa.",
+          "fonte": "S4 art.20"
+        },
+        {
+          "regra": "Moderação registra motivo.",
+          "fonte": "S17 art.20"
+        },
+        {
+          "regra": "Aprovação cadastral e verificação só por função admin.",
+          "fonte": "decisão de projeto"
+        }
+      ],
+      "impacto_banco": [
+        "audit_log",
+        "avaliacao",
+        "registro_profissional",
+        "fn_admin_*"
+      ]
+    },
+    {
+      "id": "RF015",
+      "nome": "Diretório SUS",
+      "prioridade": "Desejável",
+      "ator": "Paciente",
+      "objetivo": "Listar CAPS/UBS/hospitais do CNES e orientar fluxo.",
+      "regras": [
+        {
+          "regra": "Read-only; não reserva vaga SUS.",
+          "fonte": "S10; S11"
+        },
+        {
+          "regra": "CAPS aceita demanda espontânea.",
+          "fonte": "S11"
+        },
+        {
+          "regra": "Fonte e data do CNES registradas.",
+          "fonte": "S20"
+        },
+        {
+          "regra": "Não prometer atendimento imediato.",
+          "fonte": "S2; DOSSIE"
+        }
+      ],
+      "impacto_banco": [
+        "municipio",
+        "estabelecimento",
+        "vw_caps_municipio"
+      ]
+    },
+    {
+      "id": "RF016",
+      "nome": "Protocolo de crise",
+      "prioridade": "Desejável",
+      "ator": "Paciente",
+      "objetivo": "Oferecer CVV, SAMU e CAPS 24h em todas as telas.",
+      "regras": [
+        {
+          "regra": "CVV 188 e SAMU 192.",
+          "fonte": "S2 art.4"
+        },
+        {
+          "regra": "Notificação compulsória é do estabelecimento.",
+          "fonte": "S2 art.6"
+        },
+        {
+          "regra": "Quebra de sigilo só nas hipóteses legais.",
+          "fonte": "S17 art.10; S4 art.11"
+        },
+        {
+          "regra": "Disponível sem login, sem depender de banco/localização.",
+          "fonte": "S2"
+        }
+      ],
+      "impacto_banco": [
+        "evento_crise"
+      ]
+    }
+  ],
+  "requisitos_nao_funcionais": [
+    {
+      "id": "RNF01",
+      "categoria": "Usabilidade",
+      "descricao": "Interface intuitiva com ajuda e glossário.",
+      "prioridade": "Importante",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF02",
+      "categoria": "Usabilidade",
+      "descricao": "Mensagens de erro claras.",
+      "prioridade": "Essencial",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF03",
+      "categoria": "Desempenho",
+      "descricao": "Busca em até 500 ms para 10 mil profissionais.",
+      "prioridade": "Importante",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF04",
+      "categoria": "Segurança",
+      "descricao": "TLS e cifra em repouso por coluna.",
+      "prioridade": "Essencial",
+      "motivo": "S4 art.46"
+    },
+    {
+      "id": "RNF05",
+      "categoria": "Privacidade",
+      "descricao": "Minimização, privacy by design e RIPD.",
+      "prioridade": "Essencial",
+      "motivo": "S4 art.6,38"
+    },
+    {
+      "id": "RNF06",
+      "categoria": "Disponibilidade",
+      "descricao": "Healthcheck e backup diário.",
+      "prioridade": "Importante",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF07",
+      "categoria": "Portabilidade",
+      "descricao": "Stack containerizada, sem serviço externo obrigatório.",
+      "prioridade": "Importante",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF08",
+      "categoria": "Acessibilidade",
+      "descricao": "WCAG 2.1 AA nas telas principais.",
+      "prioridade": "Desejável",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF09",
+      "categoria": "Idioma",
+      "descricao": "pt-BR, datas e moeda nacionais.",
+      "prioridade": "Essencial",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF10",
+      "categoria": "Observabilidade",
+      "descricao": "Logs estruturados e auditoria separada.",
+      "prioridade": "Importante",
+      "motivo": "decisão de projeto"
+    },
+    {
+      "id": "RNF11",
+      "categoria": "Retenção",
+      "descricao": "Exclusão por classe de dado; backup com expiração.",
+      "prioridade": "Essencial",
+      "motivo": "S4 art.15,16,18"
+    },
+    {
+      "id": "RNF12",
+      "categoria": "Criptografia",
+      "descricao": "Relato/resumo cifrados; chaves fora do banco.",
+      "prioridade": "Essencial",
+      "motivo": "S4 art.11,46"
+    }
+  ],
+  "requisitos_seguranca": [
+    {
+      "id": "RS001",
+      "perigo": "Acesso indevido a dado sensível.",
+      "solucao": "RBAC + RLS + destinatário derivado da sessão + auditoria.",
+      "probabilidade": "B",
+      "severidade": 1,
+      "fontes": [
+        "S4"
+      ]
+    },
+    {
+      "id": "RS002",
+      "perigo": "Dois pacientes no mesmo horário.",
+      "solucao": "EXCLUDE gist + trigger.",
+      "probabilidade": "C",
+      "severidade": 3,
+      "fontes": [
+        "DOSSIE"
+      ]
+    },
+    {
+      "id": "RS003",
+      "perigo": "Profissional sem registro anuncia psicoterapia.",
+      "solucao": "Verificação obrigatória e campo derivado.",
+      "probabilidade": "B",
+      "severidade": 1,
+      "fontes": [
+        "S6",
+        "S17"
+      ]
+    },
+    {
+      "id": "RS004",
+      "perigo": "Vazamento de resumo.",
+      "solucao": "RASCUNHO por padrão, consentimento e leitura auditada.",
+      "probabilidade": "B",
+      "severidade": 1,
+      "fontes": [
+        "S4",
+        "S17"
+      ]
+    },
+    {
+      "id": "RS005",
+      "perigo": "Exclusão apaga auditoria/retenção.",
+      "solucao": "Exclusão por classe; consentimento revogado, não apagado.",
+      "probabilidade": "C",
+      "severidade": 2,
+      "fontes": [
+        "S4",
+        "S16",
+        "S37"
+      ]
+    },
+    {
+      "id": "RS006",
+      "perigo": "Escalada de privilégio.",
+      "solucao": "Papéis no servidor, grants por coluna, trigger de papel.",
+      "probabilidade": "B",
+      "severidade": 1,
+      "fontes": [
+        "S4"
+      ]
+    },
+    {
+      "id": "RS007",
+      "perigo": "IA produz diagnóstico.",
+      "solucao": "Prompt restrito, schema e validação de conteúdo.",
+      "probabilidade": "C",
+      "severidade": 2,
+      "fontes": [
+        "DOSSIE",
+        "S4"
+      ]
+    },
+    {
+      "id": "RS008",
+      "perigo": "Avaliação expõe caso clínico.",
+      "solucao": "Sem texto público, moderação, sem ranking.",
+      "probabilidade": "D",
+      "severidade": 2,
+      "fontes": [
+        "S17",
+        "S19"
+      ]
+    },
+    {
+      "id": "RS009",
+      "perigo": "Sequestro de sessão.",
+      "solucao": "Refresh com hash, rotação e revogação.",
+      "probabilidade": "D",
+      "severidade": 1,
+      "fontes": [
+        "S4",
+        "S36"
+      ]
+    },
+    {
+      "id": "RS010",
+      "perigo": "Seed CNES desatualizado.",
+      "solucao": "Data, fonte e job mensal.",
+      "probabilidade": "E",
+      "severidade": 4,
+      "fontes": [
+        "S20"
+      ]
+    },
+    {
+      "id": "RS011",
+      "perigo": "Cobrança indevida do paciente.",
+      "solucao": "Monetização B2B; sem comissão por sessão.",
+      "probabilidade": "D",
+      "severidade": 3,
+      "fontes": [
+        "S17",
+        "S30"
+      ]
+    },
+    {
+      "id": "RS012",
+      "perigo": "Perda de dados.",
+      "solucao": "Backup diário e restore testado.",
+      "probabilidade": "D",
+      "severidade": 1,
+      "fontes": [
+        "S4"
+      ]
+    },
+    {
+      "id": "RS013",
+      "perigo": "Leitura de resumo por destinatário indevido.",
+      "solucao": "Função deriva o profissional; EXECUTE restrito.",
+      "probabilidade": "B",
+      "severidade": 1,
+      "fontes": [
+        "S4",
+        "S17"
+      ]
+    },
+    {
+      "id": "RS014",
+      "perigo": "Preço alterado após reserva.",
+      "solucao": "Preço copiado e imutável.",
+      "probabilidade": "C",
+      "severidade": 3,
+      "fontes": [
+        "decisão de projeto"
+      ]
+    },
+    {
+      "id": "RS015",
+      "perigo": "Paciente vira ADMIN ou autoaprova registro.",
+      "solucao": "Grants por coluna; funções admin.",
+      "probabilidade": "B",
+      "severidade": 1,
+      "fontes": [
+        "S4"
+      ]
+    },
+    {
+      "id": "RS016",
+      "perigo": "Credencial alterada mantém verificação antiga.",
+      "solucao": "Trigger invalida verificação.",
+      "probabilidade": "D",
+      "severidade": 2,
+      "fontes": [
+        "S6",
+        "S7"
+      ]
+    },
+    {
+      "id": "RS017",
+      "perigo": "Paciente declara sessão futura realizada.",
+      "solucao": "Transições por ator; realização só pelo profissional.",
+      "probabilidade": "C",
+      "severidade": 4,
+      "fontes": [
+        "decisão de projeto"
+      ]
+    },
+    {
+      "id": "RS018",
+      "perigo": "Reprecificação quebra reservas.",
+      "solucao": "Preço fora da chave referenciada.",
+      "probabilidade": "C",
+      "severidade": 3,
+      "fontes": [
+        "decisão de projeto"
+      ]
+    },
+    {
+      "id": "RS019",
+      "perigo": "Titular forja aceite de terceiro.",
+      "solucao": "Aceite só pelo aceitante autenticado.",
+      "probabilidade": "B",
+      "severidade": 1,
+      "fontes": [
+        "S4"
+      ]
+    }
+  ],
+  "matriz_risco": {
+    "eixos": {
+      "linhas": [
+        "A Frequente",
+        "B Provável",
+        "C Ocasional",
+        "D Remoto",
+        "E Improvável",
+        "F Eliminado"
+      ],
+      "colunas": [
+        "1 Catastrófico",
+        "2 Crítico",
+        "3 Marginal",
+        "4 Insignificante"
+      ]
+    },
+    "posicoes": [
+      {
+        "rs": "RS001",
+        "probabilidade": "B",
+        "severidade": 1
+      },
+      {
+        "rs": "RS002",
+        "probabilidade": "C",
+        "severidade": 3
+      },
+      {
+        "rs": "RS003",
+        "probabilidade": "B",
+        "severidade": 1
+      },
+      {
+        "rs": "RS004",
+        "probabilidade": "B",
+        "severidade": 1
+      },
+      {
+        "rs": "RS005",
+        "probabilidade": "C",
+        "severidade": 2
+      },
+      {
+        "rs": "RS006",
+        "probabilidade": "B",
+        "severidade": 1
+      },
+      {
+        "rs": "RS007",
+        "probabilidade": "C",
+        "severidade": 2
+      },
+      {
+        "rs": "RS008",
+        "probabilidade": "D",
+        "severidade": 2
+      },
+      {
+        "rs": "RS009",
+        "probabilidade": "D",
+        "severidade": 1
+      },
+      {
+        "rs": "RS010",
+        "probabilidade": "E",
+        "severidade": 4
+      },
+      {
+        "rs": "RS011",
+        "probabilidade": "D",
+        "severidade": 3
+      },
+      {
+        "rs": "RS012",
+        "probabilidade": "D",
+        "severidade": 1
+      },
+      {
+        "rs": "RS013",
+        "probabilidade": "B",
+        "severidade": 1
+      },
+      {
+        "rs": "RS014",
+        "probabilidade": "C",
+        "severidade": 3
+      },
+      {
+        "rs": "RS015",
+        "probabilidade": "B",
+        "severidade": 1
+      },
+      {
+        "rs": "RS016",
+        "probabilidade": "D",
+        "severidade": 2
+      },
+      {
+        "rs": "RS017",
+        "probabilidade": "C",
+        "severidade": 4
+      },
+      {
+        "rs": "RS018",
+        "probabilidade": "C",
+        "severidade": 3
+      },
+      {
+        "rs": "RS019",
+        "probabilidade": "B",
+        "severidade": 1
+      }
+    ]
+  },
+  "rastreabilidade": {
+    "notacao": {
+      "R": "origem",
+      "D": "dependência"
+    },
+    "dependencias": {
+      "RF001": [],
+      "RF002": [],
+      "RF003": [],
+      "RF004": [
+        "RF001",
+        "RF002",
+        "RF003"
+      ],
+      "RF005": [
+        "RF002",
+        "RF003",
+        "RF006",
+        "RF011"
+      ],
+      "RF006": [
+        "RF002",
+        "RF003"
+      ],
+      "RF007": [
+        "RF004",
+        "RF005",
+        "RF008"
+      ],
+      "RF008": [
+        "RF002",
+        "RF004"
+      ],
+      "RF009": [
+        "RF007"
+      ],
+      "RF010": [
+        "RF009"
+      ],
+      "RF011": [
+        "RF003"
+      ],
+      "RF012": [
+        "RF001",
+        "RF004",
+        "RF016"
+      ],
+      "RF013": [
+        "RF012"
+      ],
+      "RF014": [
+        "RF002",
+        "RF004",
+        "RF010"
+      ],
+      "RF015": [
+        "RF003"
+      ],
+      "RF016": []
+    }
+  },
+  "pontos_funcao": {
+    "metodo": "APF projeto em desenvolvimento",
+    "tabela_valores": {
+      "ALTA": [
+        15,
+        10,
+        7,
+        6,
+        6
+      ],
+      "MEDIA": [
+        10,
+        7,
+        5,
+        4,
+        4
+      ],
+      "BAIXA": [
+        7,
+        0,
+        4,
+        0,
+        3
+      ]
+    },
+    "linhas": [
+      {
+        "rf": "RF001",
+        "complexidade": "ALTA",
+        "ALI": 15,
+        "AIE": 10,
+        "SE": 7,
+        "EE": 6,
+        "CE": 6,
+        "total": 44
+      },
+      {
+        "rf": "RF002",
+        "complexidade": "ALTA",
+        "ALI": 15,
+        "AIE": 10,
+        "SE": 7,
+        "EE": 6,
+        "CE": 6,
+        "total": 44
+      },
+      {
+        "rf": "RF003",
+        "complexidade": "MEDIA",
+        "ALI": 10,
+        "AIE": 7,
+        "SE": 5,
+        "EE": 4,
+        "CE": 4,
+        "total": 30
+      },
+      {
+        "rf": "RF004",
+        "complexidade": "MEDIA",
+        "ALI": 10,
+        "AIE": 7,
+        "SE": 5,
+        "EE": 4,
+        "CE": 4,
+        "total": 30
+      },
+      {
+        "rf": "RF005",
+        "complexidade": "ALTA",
+        "ALI": 15,
+        "AIE": 10,
+        "SE": 7,
+        "EE": 6,
+        "CE": 6,
+        "total": 44
+      },
+      {
+        "rf": "RF006",
+        "complexidade": "MEDIA",
+        "ALI": 10,
+        "AIE": 7,
+        "SE": 5,
+        "EE": 4,
+        "CE": 4,
+        "total": 30
+      },
+      {
+        "rf": "RF007",
+        "complexidade": "ALTA",
+        "ALI": 15,
+        "AIE": 10,
+        "SE": 7,
+        "EE": 6,
+        "CE": 6,
+        "total": 44
+      },
+      {
+        "rf": "RF008",
+        "complexidade": "MEDIA",
+        "ALI": 10,
+        "AIE": 7,
+        "SE": 5,
+        "EE": 4,
+        "CE": 4,
+        "total": 30
+      },
+      {
+        "rf": "RF009",
+        "complexidade": "MEDIA",
+        "ALI": 10,
+        "AIE": 7,
+        "SE": 5,
+        "EE": 4,
+        "CE": 4,
+        "total": 30
+      },
+      {
+        "rf": "RF010",
+        "complexidade": "BAIXA",
+        "ALI": 7,
+        "AIE": 0,
+        "SE": 4,
+        "EE": 0,
+        "CE": 3,
+        "total": 14
+      },
+      {
+        "rf": "RF011",
+        "complexidade": "MEDIA",
+        "ALI": 10,
+        "AIE": 7,
+        "SE": 5,
+        "EE": 4,
+        "CE": 4,
+        "total": 30
+      },
+      {
+        "rf": "RF012",
+        "complexidade": "ALTA",
+        "ALI": 15,
+        "AIE": 10,
+        "SE": 7,
+        "EE": 6,
+        "CE": 6,
+        "total": 44
+      },
+      {
+        "rf": "RF013",
+        "complexidade": "MEDIA",
+        "ALI": 10,
+        "AIE": 7,
+        "SE": 5,
+        "EE": 4,
+        "CE": 4,
+        "total": 30
+      },
+      {
+        "rf": "RF014",
+        "complexidade": "BAIXA",
+        "ALI": 7,
+        "AIE": 0,
+        "SE": 4,
+        "EE": 0,
+        "CE": 3,
+        "total": 14
+      },
+      {
+        "rf": "RF015",
+        "complexidade": "BAIXA",
+        "ALI": 7,
+        "AIE": 0,
+        "SE": 4,
+        "EE": 0,
+        "CE": 3,
+        "total": 14
+      },
+      {
+        "rf": "RF016",
+        "complexidade": "BAIXA",
+        "ALI": 7,
+        "AIE": 0,
+        "SE": 4,
+        "EE": 0,
+        "CE": 3,
+        "total": 14
+      }
+    ],
+    "total_nao_ajustado": 486
+  },
+  "banco": {
+    "fonte": "db/entrega/01..05.sql",
+    "tabelas": [
+      {
+        "nome": "usuario",
+        "papel": "Identidade",
+        "notas": "PK uuid; papel só por admin; RLS self"
+      },
+      {
+        "nome": "sessao",
+        "papel": "Refresh tokens",
+        "notas": "hash, expiração, substituição, revogação"
+      },
+      {
+        "nome": "paciente",
+        "papel": "Paciente",
+        "notas": "CPF único; menor sem ponteiro de responsável"
+      },
+      {
+        "nome": "responsavel_legal",
+        "papel": "Responsável",
+        "notas": "PK composta; consentimento validado"
+      },
+      {
+        "nome": "profissional",
+        "papel": "Profissional",
+        "notas": "tipo, nome público, ativo, aprovado_em (admin)"
+      },
+      {
+        "nome": "registro_profissional",
+        "papel": "Conselho",
+        "notas": "UNIQUE conselho+UF+número; RQE de Psiquiatria; invalidação"
+      },
+      {
+        "nome": "estabelecimento",
+        "papel": "Clínica/serviço",
+        "notas": "natureza; CNES quando SUS; proveniência"
+      },
+      {
+        "nome": "endereco",
+        "papel": "Endereço",
+        "notas": "CEP; município IBGE; geo"
+      },
+      {
+        "nome": "municipio",
+        "papel": "Município",
+        "notas": "PK codigo_ibge"
+      },
+      {
+        "nome": "especialidade",
+        "papel": "Catálogo",
+        "notas": "nome/área"
+      },
+      {
+        "nome": "profissional_especialidade",
+        "papel": "N:N",
+        "notas": "PK composta"
+      },
+      {
+        "nome": "oferta",
+        "papel": "Oferta",
+        "notas": "profissional+local+modalidade+financiamento+preço"
+      },
+      {
+        "nome": "profissional_estabelecimento",
+        "papel": "Vínculo",
+        "notas": "admin gerencia"
+      },
+      {
+        "nome": "usuario_estabelecimento",
+        "papel": "Gestão",
+        "notas": "admin gerencia"
+      },
+      {
+        "nome": "horario_disponibilidade",
+        "papel": "Grade",
+        "notas": "fuso IANA, vigência, duração"
+      },
+      {
+        "nome": "horario_excecao",
+        "papel": "Bloqueio",
+        "notas": "datado"
+      },
+      {
+        "nome": "operadora",
+        "papel": "Operadora",
+        "notas": "registro ANS"
+      },
+      {
+        "nome": "plano",
+        "papel": "Plano",
+        "notas": "segmentação/abrangência"
+      },
+      {
+        "nome": "rede_credenciada",
+        "papel": "Contrato",
+        "notas": "vigência; coparticipação"
+      },
+      {
+        "nome": "vinculo_terapeutico",
+        "papel": "Tratamento",
+        "notas": "um ativo por par"
+      },
+      {
+        "nome": "agendamento",
+        "papel": "Reserva",
+        "notas": "oferta, preço imutável, vínculo, EXCLUDE gist"
+      },
+      {
+        "nome": "marco_terapeutico",
+        "papel": "Marco",
+        "notas": "derivado de sessões do vínculo"
+      },
+      {
+        "nome": "avaliacao",
+        "papel": "Avaliação",
+        "notas": "status PENDENTE forçado; 1 por marco"
+      },
+      {
+        "nome": "interacao_ia",
+        "papel": "Relato",
+        "notas": "texto cifrado"
+      },
+      {
+        "nome": "resumo_gerado",
+        "papel": "Resumo",
+        "notas": "versão, paciente, conteúdo cifrado imutável"
+      },
+      {
+        "nome": "consentimento_acesso",
+        "papel": "Compartilhamento",
+        "notas": "FK composta prova titularidade"
+      },
+      {
+        "nome": "consentimento_lgpd",
+        "papel": "Base legal",
+        "notas": "titular/representado/aceitante/finalidade"
+      },
+      {
+        "nome": "documento_profissional",
+        "papel": "Evidência",
+        "notas": "hash/url"
+      },
+      {
+        "nome": "audit_log",
+        "papel": "Auditoria",
+        "notas": "INSERT-only"
+      },
+      {
+        "nome": "evento_crise",
+        "papel": "Crise",
+        "notas": "sem detalhe clínico"
+      }
+    ],
+    "enums": [
+      "papel_usuario",
+      "tipo_profissional",
+      "tipo_conselho",
+      "status_registro",
+      "modalidade",
+      "natureza_estabelecimento",
+      "tipo_estabelecimento",
+      "financiamento",
+      "status_agendamento",
+      "status_avaliacao",
+      "status_resumo",
+      "base_legal",
+      "tipo_marco",
+      "tipo_vinculo",
+      "finalidade_consentimento",
+      "status_vinculo_terapeutico"
+    ],
+    "integridades": {
+      "entidade": "PK por tabela; municipio(codigo_ibge); PKs compostas; UNIQUE conselho+UF+número",
+      "dominio": "enums + CHECK com IS NOT NULL (CNPJ, CNES, CEP, CRP, CRM, nota, preço, duração, vigência)",
+      "referencial": "FK com RESTRICT; CASCADE só em dependentes fracos; FK composta resumo/versão/paciente",
+      "usuario": "triggers de overbooking, elegibilidade, menor, marcos, avaliação, resumo e auditoria"
+    },
+    "trigger_principal": {
+      "nome": "trg_05_sem_overbooking",
+      "evento": "BEFORE INSERT/UPDATE agendamento",
+      "garantia": "EXCLUDE USING gist (profissional_id =, tstzrange &&) WHERE status SOLICITADO/CONFIRMADO",
+      "secundarias": [
+        "trg_01_agendamento_oferta",
+        "trg_02_agendamento_elegivel",
+        "trg_03_valida_consentimento_tele",
+        "trg_04_valida_menor_agendamento",
+        "trg_06_valida_transicao_status",
+        "trg_06_resumo_titularidade",
+        "trg_07_invalida_verificacao",
+        "trg_08_protege_profissional",
+        "trg_09_valida_vinculo",
+        "trg_10_vinculo_sessao",
+        "trg_11_valida_marco",
+        "trg_12_valida_avaliacao",
+        "trg_13_valida_menor_interacao",
+        "trg_14_valida_usuario_papel",
+        "trg_15_valida_registro_tipo",
+        "trg_16_protege_usuario",
+        "trg_17_valida_consentimento_criacao"
+      ]
+    },
+    "indices": [
+      "idx_profissional_ativo_tipo",
+      "idx_profissional_nome_trgm",
+      "idx_endereco_municipio",
+      "idx_oferta_busca",
+      "idx_agendamento_prof_inicio",
+      "idx_agendamento_vinculo",
+      "idx_avaliacao_marco",
+      "idx_rede_plano_vigencia",
+      "idx_sessao_usuario"
+    ],
+    "roles": [
+      {
+        "nome": "acolhe_owner",
+        "poder": "DDL"
+      },
+      {
+        "nome": "acolhe_app",
+        "poder": "grants por coluna; RLS; sem BYPASSRLS"
+      },
+      {
+        "nome": "acolhe_readonly",
+        "poder": "views"
+      },
+      {
+        "nome": "acolhe_admin",
+        "poder": "moderação; sem resumo"
+      }
+    ],
+    "views": [
+      "vw_profissional_publico",
+      "vw_oferta_publica",
+      "vw_agenda_disponivel",
+      "vw_avaliacao_agregada",
+      "vw_caps_municipio"
+    ],
+    "consultas": [
+      "busca paginada",
+      "contrato vigente (fim exclusivo)",
+      "avaliação agregada antes de N:N",
+      "acesso consentido",
+      "slots com generate_series"
+    ],
+    "proibicoes": [
+      "prontuário/evolução",
+      "ranking",
+      "preço promocional",
+      "comissão por encaminhamento",
+      "avaliação com texto público",
+      "gravação por padrão",
+      "CASCADE em sensível",
+      "UPDATE de conteúdo aprovado",
+      "UPDATE de preço/oferta do agendamento",
+      "leitura de resumo com destinatário do cliente"
+    ]
+  },
+  "codigo": {
+    "monorepo": {
+      "apps/api": "NestJS+Fastify+Drizzle",
+      "apps/web": "Next.js+Tailwind+shadcn",
+      "packages/shared": "Zod/tipos",
+      "db/entrega": "SQL avaliado",
+      "db/seed": "CNES/IBGE"
+    },
+    "modulos": [
+      "Auth",
+      "Usuarios",
+      "Profissionais",
+      "Estabelecimentos",
+      "Catalogo",
+      "Busca",
+      "Agenda",
+      "Agendamento",
+      "Vinculo",
+      "Avaliacao",
+      "Convenios",
+      "Sus",
+      "Acompanhamento",
+      "Auditoria",
+      "Admin",
+      "Crise"
+    ],
+    "endpoints": [
+      "POST /auth/login",
+      "POST /auth/refresh",
+      "POST /auth/logout",
+      "POST /pacientes",
+      "GET /busca",
+      "GET /profissionais/:slug",
+      "POST /agendamentos",
+      "PATCH /agendamentos/:id/status",
+      "POST /avaliacoes",
+      "POST /acompanhamento/interacoes",
+      "PATCH /resumos/:id/aprovar",
+      "POST /consentimentos",
+      "GET /admin/verificacoes"
+    ],
+    "sessao": "tabela sessao: hash, rotação, reuso, revogação",
+    "gateway_ia": "gate legal antes de relato real; stub sintético por padrão",
+    "validacao_saida_ia": "schema + conteúdo; rejeitar diagnóstico/conselho; falha recuperável",
+    "fases": [
+      "F0 DDL/compose/scaffold",
+      "F1 auth/cadastros/convênios",
+      "F2 busca/perfil/views",
+      "F3 agenda/agendamento",
+      "F4 vínculo/marcos/avaliação",
+      "F5 IA stub/aprovação/leitura auditada",
+      "F6 SUS/crise/moderação",
+      "F7 deploy/seed/backup"
+    ],
+    "deploy": {
+      "host": "soyuz",
+      "projeto": "acolhe",
+      "portas": {
+        "pg": 5433,
+        "api": 3001,
+        "web": 3000
+      },
+      "backup": "diário + restore testado"
+    },
+    "qualidade": [
+      "testes de service",
+      "autorização por papel",
+      "RLS entre titulares",
+      "EXCLUDE concorrente",
+      "preço imutável",
+      "leitura por destinatário",
+      "avaliação PENDENTE",
+      "slots completos",
+      "credencial invalidada",
+      "restore"
+    ]
+  },
+  "prototipo": [
+    "Home",
+    "Busca/resultados",
+    "Perfil do profissional",
+    "Perfil da clínica",
+    "Cadastro de paciente",
+    "Login",
+    "Painel do paciente",
+    "Agendamento",
+    "Painel do profissional",
+    "Acompanhamento",
+    "Admin",
+    "Crise"
+  ],
+  "testes": {
+    "resultado": "21 cenários; 0 falhas; schema 30 tabelas / 5 views",
+    "cobre": [
+      "overbooking",
+      "registro",
+      "CRP nulo",
+      "menor",
+      "leitura de resumo",
+      "titularidade",
+      "senha alheia",
+      "autoaprovação",
+      "status por ator",
+      "marcos por vínculo",
+      "avaliação",
+      "slots",
+      "credencial invalidada",
+      "aceite do responsável",
+      "reprecificação",
+      "cancelamento após revogação"
+    ]
+  },
+  "abertos": [
+    {
+      "id": "A01",
+      "tema": "Marcos do rating",
+      "default": "3ª sessão e alta"
+    },
+    {
+      "id": "A02",
+      "tema": "Regulação de IA",
+      "default": "escopo conservador"
+    },
+    {
+      "id": "A03",
+      "tema": "Provedor LLM",
+      "default": "stub + OpenAI-compatible"
+    },
+    {
+      "id": "A04",
+      "tema": "RIPD",
+      "default": "documento no /docs"
+    },
+    {
+      "id": "A05",
+      "tema": "Seed CNES",
+      "default": "snapshot + conversão IBGE"
+    },
+    {
+      "id": "A06",
+      "tema": "Chaves",
+      "default": "KMS/env"
+    },
+    {
+      "id": "A07",
+      "tema": "Admin",
+      "default": "conexão/role separada"
+    }
+  ],
+  "revisao_arbitro": {
+    "rodada_1": {
+      "veredito": "REPROVADO",
+      "correcoes": 17,
+      "omissoes": 11,
+      "resumo": "elegibilidade, consentimento, SQL executável"
+    },
+    "rodada_2": {
+      "veredito": "REPROVADO",
+      "correcoes": 13,
+      "omissoes": 2,
+      "resumo": "leitura indevida, grants, preço, versão, marcos"
+    },
+    "rodada_3": {
+      "veredito": "REPROVADO",
+      "correcoes": 7,
+      "resumo": "views sem EXECUTE, senha alheia, autoaprovação, credencial, aceite, status, reprecificação",
+      "itens": [
+        {
+          "id": "AUD-31",
+          "status": "aplicado"
+        },
+        {
+          "id": "AUD-32",
+          "status": "aplicado"
+        },
+        {
+          "id": "AUD-33",
+          "status": "aplicado"
+        },
+        {
+          "id": "AUD-34",
+          "status": "aplicado"
+        },
+        {
+          "id": "AUD-35",
+          "status": "aplicado"
+        },
+        {
+          "id": "AUD-36",
+          "status": "aplicado"
+        },
+        {
+          "id": "AUD-37",
+          "status": "aplicado"
+        }
+      ]
+    },
+    "rodada_4": {
+      "veredito": "REPROVADO",
+      "correcoes": 3,
+      "resumo": "Bloqueio de cancelamento após revogação e dois erros no caderno de prova.",
+      "itens": [
+        {
+          "id": "AUD-38",
+          "status": "aplicado",
+          "resumo": "Cancelar/faltar/realizar não exige consentimento vigente nem responsável válido."
+        },
+        {
+          "id": "AUD-39",
+          "status": "aplicado",
+          "resumo": "Exemplo GROUP BY/HAVING corrigido com o join real."
+        },
+        {
+          "id": "AUD-40",
+          "status": "aplicado",
+          "resumo": "NO ACTION: checagem no fim do comando; adiamento só com DEFERRABLE DEFERRED."
+        }
+      ]
+    }
+  },
+  "arbitro": {
+    "instrucoes": "Liste apenas correções em 'correcoes', com alvo, tipo, severidade, problema, correção e fonte.",
+    "schema": {
+      "id": "AUD-xx",
+      "alvo": "caminho.no.json",
+      "tipo": "fato|regra|escopo|schema|risco|omissao",
+      "severidade": "alta|media|baixa",
+      "problema": "...",
+      "correcao": "...",
+      "fonte": "..."
+    },
+    "status": "revisado",
+    "correcoes": []
+  }
+}
