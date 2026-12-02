@@ -1,5 +1,6 @@
 import { hash as hashSenha } from '@node-rs/argon2';
 import { sql } from 'drizzle-orm';
+import { Cpf, criarRegistro } from '@acolhe/domain';
 import type {
   CadastroPacienteInput,
   CadastroProfissionalInput,
@@ -23,6 +24,8 @@ type DadosConsentimento = {
 
 export class CadastrosService {
   async criarPaciente(entrada: CadastroPacienteInput, meta: MetaRequisicao): Promise<CadastroCriado> {
+    // Value object de domínio: o formato é invariante do objeto, não do controller.
+    new Cpf(entrada.cpf);
     const senhaHash = await hashSenha(entrada.senha, ARGON2);
     return db
       .transaction(async (tx) => {
@@ -75,6 +78,16 @@ export class CadastrosService {
     entrada: CadastroProfissionalInput,
     meta: MetaRequisicao
   ): Promise<CadastroCriado> {
+    // Hierarquia polimórfica de registro: CRP/CRM/outros validam cada um a sua
+    // regra, sem `if` por conselho espalhado no service (spec 0008).
+    const registro = criarRegistro({
+      tipoConselho: entrada.registro.tipoConselho,
+      numero: entrada.registro.numero,
+      uf: entrada.registro.uf,
+      rqe: entrada.registro.rqe
+    });
+    registro.validar();
+
     const senhaHash = await hashSenha(entrada.senha, ARGON2);
     return db
       .transaction(async (tx) => {

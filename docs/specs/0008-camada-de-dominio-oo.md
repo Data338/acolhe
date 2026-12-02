@@ -1,6 +1,6 @@
 # Spec 0008 — Camada de domínio orientada a objetos (pilares de POO)
 
-**Status:** proposta, aguardando aval do operador · **Peso na AV:** 60% (pilares de POO)
+**Status:** implementado em 2026-12-02 (62 testes verdes, ADR 0005) · **Peso na AV:** 60%
 
 ## Diagnóstico
 

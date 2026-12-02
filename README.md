@@ -11,7 +11,8 @@ anti-overbooking no banco, vínculo e avaliação anônima por marco, acompanham
 cifrado e compartilhamento revogável com leitura auditada, diretório SUS com CNES, página de
 crise sem login e admin com verificação/moderção/auditoria.
 
-**54 testes e2e** contra Postgres real; typecheck, lint e build verdes (02/12/2026).
+**62 testes** (54 e2e contra Postgres real + 8 unitários de domínio); typecheck, lint e build
+verdes (02/12/2026). Pilares de POO demonstrados em `packages/domain` (ver `docs/adr/0005`).
 
 ## Rodar local
 
@@ -40,6 +41,7 @@ docker compose down -v
 apps/api            NestJS + Fastify + Drizzle (controllers/services por domínio)
 apps/web            Next 16 — DESCONTINUADO pelo operador em 02/12/2026
 packages/shared     enums do DDL + schemas Zod
+packages/domain     pilares de POO: VOs, hierarquia de registro, abstrações (Cifrador/Relogio)
 db/                 acolhe.sql e entrega/01..05.sql (CONGELADOS)
 docs/               prd, arquitetura, state, API, adr/, specs/
 ```

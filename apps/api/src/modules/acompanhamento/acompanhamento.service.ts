@@ -1,9 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
+import type { Cifrador } from '@acolhe/domain';
 import type { CompartilharResumoInput, InteracaoInput, StatusResumoInput } from '@acolhe/shared';
 import { comIdentidade, type Transacao } from '../../db';
 import { traduzirErroBanco } from '../../common/erros';
-import { cifrar, decifrar, KEY_VERSION } from '../../common/cripto';
 
 /**
  * F5 — acompanhamento longitudinal. Texto e resumo viajam cifrados por coluna
@@ -13,11 +13,14 @@ import { cifrar, decifrar, KEY_VERSION } from '../../common/cripto';
  */
 @Injectable()
 export class AcompanhamentoService {
+  // DIP: o serviço depende da abstração Cifrador, não de AES nem de node:crypto.
+  constructor(@Inject('CIFRADOR') private readonly cifrador: Cifrador) {}
+
   async criarInteracao(usuarioId: string, dados: InteracaoInput) {
     return comIdentidade(usuarioId, async (tx) => {
       const r = await tx.execute<{ id: string; criado_em: string }>(sql`
         insert into interacao_ia (paciente_id, texto_cifrado, key_version)
-        select fn_current_paciente(), ${cifrar(dados.texto)}, ${KEY_VERSION}
+        select fn_current_paciente(), ${this.cifrador.cifrar(dados.texto)}, ${this.cifrador.versao()}
         returning id, criado_em
       `).catch(traduzirErroBanco);
       return r.rows[0];
@@ -31,7 +34,7 @@ export class AcompanhamentoService {
       );
       const linha = original.rows[0];
       if (!linha) throw new NotFoundException('Interacao nao encontrada');
-      const texto = decifrar(linha.texto_cifrado);
+      const texto = this.cifrador.decifrar(linha.texto_cifrado);
 
       // Stub deterministico: sem inferencia clinica e sem modelo externo.
       const conteudo =
@@ -42,7 +45,7 @@ export class AcompanhamentoService {
         insert into resumo_gerado (interacao_id, versao, origem, modelo, prompt_versao, conteudo_cifrado, key_version)
         select ${interacaoId}::uuid,
                coalesce((select max(versao) from resumo_gerado where interacao_id = ${interacaoId}::uuid), 0) + 1,
-               'IA', 'stub-local', 'v1', ${cifrar(conteudo)}, ${KEY_VERSION}
+               'IA', 'stub-local', 'v1', ${this.cifrador.cifrar(conteudo)}, ${this.cifrador.versao()}
         returning id, versao, status
       `).catch(traduzirErroBanco);
       return r.rows[0];
@@ -57,7 +60,7 @@ export class AcompanhamentoService {
       `);
       return r.rows.map(({ conteudo_cifrado, ...resto }) => ({
         ...resto,
-        conteudo: decifrar(conteudo_cifrado)
+        conteudo: this.cifrador.decifrar(conteudo_cifrado)
       }));
     });
   }
@@ -141,7 +144,7 @@ export class AcompanhamentoService {
       ).catch(traduzirErroBanco);
       const linha = r.rows[0];
       if (!linha) throw new NotFoundException('Resumo nao encontrado');
-      return { resumoId, keyVersion: linha.key_version, conteudo: decifrar(linha.conteudo_cifrado) };
+      return { resumoId, keyVersion: linha.key_version, conteudo: this.cifrador.decifrar(linha.conteudo_cifrado) };
     });
   }
 }
