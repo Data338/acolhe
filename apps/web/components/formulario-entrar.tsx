@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { entrar, sair, type Sessao } from '@/lib/cliente-http';
 
 const PAPEIS: Record<Sessao['usuario']['papel'], string> = {
@@ -11,7 +12,8 @@ const PAPEIS: Record<Sessao['usuario']['papel'], string> = {
   ADMIN: 'Administração'
 };
 
-export function FormularioEntrar() {
+export function FormularioEntrar({ retorno }: { retorno?: string }) {
+  const router = useRouter();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState('');
   const [sessao, setSessao] = useState<Sessao | null>(null);
@@ -24,7 +26,11 @@ export function FormularioEntrar() {
     setEnviando(true);
     try {
       const nova = await entrar(String(dados.get('email')), String(dados.get('senha')));
-      setSessao(nova);
+      if (retorno?.startsWith('/') && !retorno.startsWith('//')) {
+        router.push(retorno);
+      } else {
+        setSessao(nova);
+      }
     } catch (falha) {
       setErro(falha instanceof Error ? falha.message : 'Não foi possível entrar. Tente novamente.');
     } finally {

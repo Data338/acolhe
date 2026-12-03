@@ -162,20 +162,21 @@ async function main() {
     [planoId, clinicaId]
   );
 
-  // Agenda da psicóloga: seg-sex 08-12 e 14-18, sessões de 50 min, + um bloqueio.
+  // Agenda da psicóloga: manhã presencial e tarde ONLINE, mantendo 195 slots
+  // depois do bloqueio. Cada grade casa com o estabelecimento da sua oferta.
   for (const dia of [1, 2, 3, 4, 5]) {
-    for (const [inicio, fim] of [['08:00', '12:00'], ['14:00', '18:00']]) {
+    for (const [inicio, fim, estabelecimentoId] of [['08:00', '12:00', clinicaId], ['14:00', '18:00', null]]) {
       await q(
         `INSERT INTO horario_disponibilidade (profissional_id, estabelecimento_id, dia_semana, hora_inicio, hora_fim, duracao_min)
          VALUES ($1, $2, $3, $4::time, $5::time, 50)`,
-        [psicologa.id, clinicaId, dia, inicio, fim]
+        [psicologa.id, estabelecimentoId, dia, inicio, fim]
       );
     }
   }
   await q(
-    `INSERT INTO horario_disponibilidade (profissional_id, dia_semana, hora_inicio, hora_fim, duracao_min)
-     VALUES ($1, 2, '09:00'::time, '12:00'::time, 60), ($1, 4, '09:00'::time, '12:00'::time, 60)`,
-    [psiquiatra.id]
+    `INSERT INTO horario_disponibilidade (profissional_id, estabelecimento_id, dia_semana, hora_inicio, hora_fim, duracao_min)
+     VALUES ($1, $2, 2, '09:00'::time, '12:00'::time, 60), ($1, $2, 4, '09:00'::time, '12:00'::time, 60)`,
+    [psiquiatra.id, clinicaId]
   );
   await q(
     `INSERT INTO horario_excecao (profissional_id, inicio, fim, motivo)

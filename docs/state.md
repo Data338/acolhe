@@ -9,11 +9,11 @@ Atualizado em: 2026-12-03
   para demonstrar POO no front. O `apps/web` anterior foi encerrado pelo operador (02/12) por
   veredito visual e de integração ("feio, layout sem sentido, integração mal feita, gosto errado");
   o diagnóstico item a item está na spec §1 e é a lista do que não pode voltar.
-- **F8 — continuação por jornada do paciente.** Home, `/busca`, `/confiavel`, `/crise` e `/entrar`
-  já têm rota funcional; os 404 dos links da Home foram corrigidos após verificação do operador.
-  Próximo desenho: perfil público do profissional, para ligar os resultados sem criar novos links
-  mortos. O painel do paciente continua pendente; por isso o login confirma a sessão na própria
-  tela em vez de redirecionar para uma rota inexistente.
+- **F8 — continuação por jornada do paciente.** Home, `/busca`, `/confiavel`, `/crise`, `/entrar`,
+  `/profissional/[id]` e `/agendar` estão funcionais. O fluxo ONLINE foi validado no Chrome:
+  perfil → horário → login com retorno → aceite vigente → reserva `SOLICITADO`; a reserva de teste
+  foi cancelada. O painel do paciente continua pendente; a confirmação fica na própria tela em vez
+  de criar link para uma rota inexistente.
 
 ## Pronto (gate verde em 03/12)
 
@@ -42,12 +42,11 @@ Atualizado em: 2026-12-03
 
 ## Próximos passos
 
-1. Esqueleto e implementação de `/profissional/[id]`, incluindo aviso de ausência de promessa de
-   resultado e disponibilidade; depois ligar os resultados da busca ao perfil.
+1. Painel do paciente com próximas consultas, histórico, vínculos e consentimentos; depois ligar
+   a confirmação do agendamento e o sucesso do login ao painel.
 2. Perfil da clínica e lacunas de API sem tocar no DDL: profissionais/convênios/CNES/endereço e
    busca por convênio/UF/raio (`endereco.lat/lng` existe).
-3. Painel do paciente, cadastro e agendamento com aceite ONLINE; após existir o painel, ligar o
-   sucesso do login ao destino por papel.
+3. Cadastro do paciente e `packages/front-core` com os pilares de POO e testes.
 
 ## Pendências
 
