@@ -49,6 +49,13 @@ export function texto(parametros: ParametrosBusca, chave: string): string {
   return (Array.isArray(valor) ? valor[0] : valor)?.trim() ?? '';
 }
 
+export class ErroApi extends Error {
+  constructor(public readonly status: number) {
+    super(`API respondeu ${status}`);
+    this.name = 'ErroApi';
+  }
+}
+
 export async function consultarApi<T>(caminho: string, parametros: Record<string, string>): Promise<T> {
   const origem = process.env.ACOLHE_API_URL ?? 'http://127.0.0.1:3001';
   const consulta = new URLSearchParams();
@@ -57,7 +64,7 @@ export async function consultarApi<T>(caminho: string, parametros: Record<string
   }
   const url = `${origem}${caminho}${consulta.size > 0 ? `?${consulta}` : ''}`;
   const resposta = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
-  if (!resposta.ok) throw new Error(`API respondeu ${resposta.status}`);
+  if (!resposta.ok) throw new ErroApi(resposta.status);
   return (await resposta.json()) as T;
 }
 
