@@ -6,7 +6,12 @@
 - INSERT usa **SQL explícito nas colunas com GRANT** (o DDL concede por coluna); Drizzle é usado para SELECT e para `sql` parametrizado. Nada de concatenação de string em SQL.
 - Admin (`acolhe_admin`) é NOLOGIN: ações administrativas usam a conexão separada de `apps/api/src/db/admin.ts` com `SET LOCAL ROLE`, e exigem `papel = 'ADMIN'` no token.
 - Conteúdo clínico (relato e resumo) é **cifrado por coluna** com AES-256-GCM (`apps/api/src/common/cripto.ts`). Chave fora do banco (`ACOLHE_DATA_KEY`). A IA é stub local: não diagnostica, não faz triagem, não aconselha. Resumo nasce RASCUNHO e só é compartilhável após APROVADO.
-- `apps/web` está **descontinuado por decisão do operador** (02/12/2026): não evoluir nem usar como referência visual.
+- `apps/web` **voltou ao escopo por decisão do operador** (02/12/2026). O front anterior foi
+  encerrado por veredito visual e de integração ("feio, layout sem sentido, integração mal feita,
+  gosto errado"): não usar como referência visual nem evoluir tela por tela. O front novo segue
+  `docs/specs/0009-front-end.md` (12 telas do PRD §9, BFF same-origin, `packages/front-core` para
+  POO). Regra do front novo: **nenhuma tela entra sem desenho de layout aprovado** — grid,
+  hierarquia tipográfica, estados de UI e identidade visual explícitos (spec §3.3 e §7.1).
 
 # Ao iniciar e concluir
 

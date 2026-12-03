@@ -50,3 +50,15 @@ export const filtrosClinicasSchema = z.object({
   ...paginacao
 });
 export type FiltrosClinicas = z.infer<typeof filtrosClinicasSchema>;
+
+/**
+ * Opcoes dos filtros de busca (Home e tela /busca). Reflete o acervo publico
+ * real: especialidades de `vw_profissional_publico` e modalidades/cidades de
+ * `vw_oferta_publica`.
+ */
+export const opcoesBuscaSchema = z.object({
+  especialidades: z.array(z.string()),
+  modalidades: z.array(z.string()),
+  cidades: z.array(z.object({ nome: z.string(), uf: z.string() }))
+});
+export type OpcoesBusca = z.infer<typeof opcoesBuscaSchema>;

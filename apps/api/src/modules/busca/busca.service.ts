@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { FiltrosBusca, FiltrosClinicas } from '@acolhe/shared';
+import type { FiltrosBusca, FiltrosClinicas, OpcoesBusca } from '@acolhe/shared';
 import { pool } from '../../db';
 
 export type Pagina<T> = {
@@ -217,4 +217,45 @@ export class BuscaService {
       }))
     };
   }
+
+  /**
+   * Opcoes dos filtros de busca: o que existe de fato no acervo publico.
+   * Só SELECT sobre views ja existentes — o DDL nao muda.
+   */
+  async opcoes(): Promise<OpcoesBusca> {
+    const { rows } = await pool.query<{
+      especialidades: string[];
+      modalidades: string[];
+      cidades: { nome: string; uf: string }[];
+    }>(`
+      WITH esp AS (
+        SELECT DISTINCT unnest(especialidades)::text AS nome
+          FROM vw_profissional_publico
+         WHERE cardinality(especialidades) > 0
+      ),
+      mod AS (
+        SELECT DISTINCT modalidade::text AS nome FROM vw_oferta_publica
+      ),
+      cid AS (
+        SELECT DISTINCT cidade AS nome, uf
+          FROM vw_oferta_publica
+         WHERE cidade IS NOT NULL
+      )
+      SELECT
+        COALESCE((SELECT array_agg(nome ORDER BY nome) FROM esp), ARRAY[]::text[]) AS especialidades,
+        COALESCE((SELECT array_agg(nome ORDER BY nome) FROM mod), ARRAY[]::text[]) AS modalidades,
+        COALESCE(
+          (SELECT json_agg(json_build_object('nome', c.nome, 'uf', c.uf) ORDER BY c.nome, c.uf) FROM cid c),
+          '[]'::json
+        ) AS cidades
+    `);
+
+    const linha = rows[0];
+    return {
+      especialidades: linha?.especialidades ?? [],
+      modalidades: linha?.modalidades ?? [],
+      cidades: linha?.cidades ?? []
+    };
+  }
+
 }

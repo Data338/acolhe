@@ -22,6 +22,7 @@ Base local: `http://localhost:3001`. Rotas marcadas com 🔒 exigem `Authorizati
 
 | Método | Rota | Descrição |
 |---|---|---|
+| GET | `/busca/opcoes` | opções dos filtros: especialidades, modalidades e cidades do acervo público |
 | GET | `/busca/profissionais` | filtros q, especialidade, modalidade, financiamento, convenio, uf, cidade, precoMaxCentavos, notaMin, ordenar, pagina, porPagina |
 | GET | `/busca/clinicas` | filtros q, uf, cidade, tipo, atendeSus, paginação |
 | GET | `/profissional/:id` | perfil público + ofertas ativas; 404 se inexistente/uuid inválido |

@@ -95,6 +95,21 @@ describe('busca e perfis publicos (e2e contra compose)', () => {
     expect(pagina.itens.every((item) => item.uf === 'SP')).toBe(true);
   });
 
+  it('expõe opções reais dos filtros de busca', async () => {
+    const resposta = await get('/busca/opcoes');
+    expect(resposta.statusCode).toBe(200);
+    const corpo = resposta.json<{
+      especialidades: string[];
+      modalidades: string[];
+      cidades: Array<{ nome: string; uf: string }>;
+    }>();
+    expect(corpo.especialidades).toContain(cenario.especialidade);
+    expect(corpo.modalidades).toContain('ONLINE');
+    expect(corpo.cidades).toEqual(
+      expect.arrayContaining([expect.objectContaining({ nome: 'Sao Paulo', uf: 'SP' })])
+    );
+  });
+
   it('perfil publico do profissional nao expoe dado sensivel', async () => {
     const resposta = await get(`/profissional/${cenario.profissionalId}`);
     expect(resposta.statusCode).toBe(200);
