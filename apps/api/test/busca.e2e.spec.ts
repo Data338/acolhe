@@ -124,13 +124,14 @@ describe('busca e perfis publicos (e2e contra compose)', () => {
     const perfil = resposta.json<{
       id: string;
       numeroRegistro: string | null;
-      ofertas: Array<{ precoCentavos: number; modalidade: string }>;
+      ofertas: Array<{ precoCentavos: number; modalidade: string; estabelecimentoId: string | null }>;
       mediaAvaliacoes: number | null;
     }>();
     expect(perfil.id).toBe(cenario.profissionalId);
     expect(perfil.numeroRegistro).not.toBeNull();
     expect(perfil.ofertas.length).toBeGreaterThanOrEqual(1);
     expect(perfil.ofertas[0].precoCentavos).toBe(cenario.precoCentavos);
+    expect(perfil.ofertas[0].estabelecimentoId).toBe(cenario.estabelecimentoId);
   });
 
   it('perfil de clinica responde e perfil inexistente devolve 404', async () => {

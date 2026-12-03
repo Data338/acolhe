@@ -121,7 +121,9 @@ export default async function Busca({ searchParams }: Props) {
               {profissionais?.itens.map((profissional) => (
                 <li key={profissional.id} className="border-b border-borda py-6">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h2 className="text-[20px] font-semibold">{profissional.nomePublico}</h2>
+                    <h2 className="text-[20px] font-semibold">
+                      <Link href={`/profissional/${profissional.id}`}>{profissional.nomePublico}</Link>
+                    </h2>
                     <Link href="/confiavel" className="text-[13px] font-semibold text-verde">✓ Registro verificado</Link>
                   </div>
                   <p className="mt-1 text-[15px] text-grafite">

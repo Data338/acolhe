@@ -5,6 +5,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type OfertaPublica = {
   id: string;
+  estabelecimentoId: string | null;
   modalidade: string;
   financiamento: string;
   precoCentavos: number;
@@ -80,13 +81,14 @@ export class PerfisService {
 
     const { rows: ofertas } = await pool.query<{
       id: string;
+      estabelecimento_id: string | null;
       modalidade: string;
       financiamento: string;
       preco_centavos: number;
       cidade: string | null;
       uf: string | null;
     }>(
-      `SELECT o.id, o.modalidade, o.financiamento, o.preco_centavos, o.cidade, o.uf
+      `SELECT o.id, o.estabelecimento_id, o.modalidade, o.financiamento, o.preco_centavos, o.cidade, o.uf
          FROM vw_oferta_publica o
         WHERE o.profissional_id = $1
         ORDER BY o.preco_centavos ASC, o.id ASC`,
@@ -110,6 +112,7 @@ export class PerfisService {
       qtdAvaliacoes: Number(linha.qtd_avaliacoes),
       ofertas: ofertas.map((oferta) => ({
         id: oferta.id,
+        estabelecimentoId: oferta.estabelecimento_id,
         modalidade: oferta.modalidade,
         financiamento: oferta.financiamento,
         precoCentavos: oferta.preco_centavos,
