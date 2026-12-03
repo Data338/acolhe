@@ -1,24 +1,30 @@
 # Roteiro de apresentação (5 minutos)
 
-Preparo:
+Preparo (em dois terminais, depois de `pnpm -r build`):
 
 ```bash
-pnpm install
 docker compose up -d --wait && sleep 2
 pnpm seed:demo
-pnpm --filter @acolhe/api start   # dist já buildado (pnpm -r build)
+pnpm --filter @acolhe/api start
+pnpm --filter @acolhe/web start   # outro terminal
 ```
 
-Senha de todas as contas demo: **Demo12345**. A API responde em `http://localhost:3001`.
+Front em **http://localhost:3000** e API em `http://localhost:3001`.
+Conta da demonstração: **demo.paciente@acolhe.test** · senha **Demo12345**.
 
-## 1. Paciente (1 min)
+## 1. Jornada do paciente no front (2 min)
 
-- `GET /busca/profissionais?especialidade=Psicologia` → 3 profissionais **verificados**; o
-  `demo.pendente` **não aparece** (regra de elegibilidade na view).
-- `GET /profissional/<id-da-psicologa>` → registro, ofertas, avaliação média 4,67 (só com 3+).
-- Login `demo.paciente@acolhe.test` → `POST /agendamentos` com um slot de
-  `GET /agenda/disponibilidade?profissionalId=...` → 201, status `SOLICITADO`.
-- Repetir o mesmo slot → **400/409** (EXCLUDE anti-overbooking no banco).
+- Abrir `http://localhost:3000`: busca com opções reais do banco e acesso a CVV/SUS.
+- Clicar **Psicólogo** → **Dra. Helena Duarte**: registro, ofertas e avaliação 4,67.
+- Escolher um horário **ONLINE** → **Entrar para continuar** → usar a conta demo.
+- O login retorna ao mesmo horário; mostrar o aceite de teleatendimento e clicar **Confirmar horário**.
+- Resultado esperado: **“Horário reservado”**, status `SOLICITADO`, preço copiado da oferta pelo
+  servidor. Não repetir a reserva ao vivo: o banco impede overbooking e os testes já cobrem isso.
+
+**Escopo honesto:** ainda não abrir `/painel`, `/cadastro`, `/clinica`, `/painel-profissional`,
+`/acompanhamento` ou `/admin`: essas telas estão fora desta entrega parcial. Se perguntarem, dizer
+que a jornada do paciente foi priorizada; os endpoints de profissional/admin podem ser mostrados
+pela API abaixo, sem improvisar tela inexistente.
 
 ## 2. Profissional (1 min)
 
@@ -51,4 +57,5 @@ Senha de todas as contas demo: **Demo12345**. A API responde em `http://localhos
 - **POO**: mostrar `packages/domain/src/registro/registro-profissional.ts` (classe abstrata +
   subclasses + factory) e `CatalogoRegistros` iterando sem `if` por conselho; value objects
   `Cpf`/`Dinheiro`; `Cifrador` injetado por abstração.
-- **Testes**: `pnpm -r test` → 62 testes (54 e2e no Postgres real + 8 unitários de domínio).
+- **Testes**: `pnpm -r test` → **71 testes** (55 e2e no Postgres real + 8 unitários de domínio +
+  8 do front). O fluxo ONLINE também foi verificado no Chrome, com login e retorno ao horário.
