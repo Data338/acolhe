@@ -9,9 +9,11 @@ Atualizado em: 2026-12-03
   para demonstrar POO no front. O `apps/web` anterior foi encerrado pelo operador (02/12) por
   veredito visual e de integração ("feio, layout sem sentido, integração mal feita, gosto errado");
   o diagnóstico item a item está na spec §1 e é a lista do que não pode voltar.
-- **F8.2 — Home implementada** conforme `docs/front/home-layout.md`, com opções reais de
-  `GET /busca/opcoes` no servidor e fallback estático silencioso. Aguarda a revisão visual do
-  operador; `/confiavel` e o esqueleto de `/busca` são os próximos artefatos.
+- **F8 — continuação por jornada do paciente.** Home, `/busca`, `/confiavel`, `/crise` e `/entrar`
+  já têm rota funcional; os 404 dos links da Home foram corrigidos após verificação do operador.
+  Próximo desenho: perfil público do profissional, para ligar os resultados sem criar novos links
+  mortos. O painel do paciente continua pendente; por isso o login confirma a sessão na própria
+  tela em vez de redirecionar para uma rota inexistente.
 
 ## Pronto (gate verde em 03/12)
 
@@ -40,11 +42,12 @@ Atualizado em: 2026-12-03
 
 ## Próximos passos
 
-1. Revisão visual da Home pelo operador; depois esqueleto e implementação de `/confiavel` (F8.2).
-2. Esqueleto textual de `/busca` para aprovação, incluindo resultados, filtros, paginação e estados
-   de carregamento/vazio/erro; só implementar depois do aval (F8.3).
-3. Fechar as duas lacunas de API que o PRD §9 exige, sem tocar no DDL: perfil de clínica com
-   profissionais/convênios/CNES/endereço e busca por convênio/UF/raio (`endereco.lat/lng` existe).
+1. Esqueleto e implementação de `/profissional/[id]`, incluindo aviso de ausência de promessa de
+   resultado e disponibilidade; depois ligar os resultados da busca ao perfil.
+2. Perfil da clínica e lacunas de API sem tocar no DDL: profissionais/convênios/CNES/endereço e
+   busca por convênio/UF/raio (`endereco.lat/lng` existe).
+3. Painel do paciente, cadastro e agendamento com aceite ONLINE; após existir o painel, ligar o
+   sucesso do login ao destino por papel.
 
 ## Pendências
 
